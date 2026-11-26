@@ -1,0 +1,9 @@
+{
+  "dotrush.roslyn.projectOrSolutionFiles": [
+    "/data/Development/Vintage Story/Bear's Shifty Earth/BearsShiftyEarth/BearsShiftyEarth.csproj",
+    "/data/Development/Vintage Story/Bear's Shifty Earth/ShiftyEarthCompat/ShiftyEarthCompat.csproj"
+  ],
+  "[csharp]": {
+    "editor.defaultFormatter": "csharpier.csharpier-vscode"
+  },
+}

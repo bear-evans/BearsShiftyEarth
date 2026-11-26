@@ -42,7 +42,7 @@ namespace BearsShiftyEarth
 
         private bool isShifty = false;
 
-        private ShiftyProps props;
+        private ShiftyProps props = new();
 
         #endregion Fields
 

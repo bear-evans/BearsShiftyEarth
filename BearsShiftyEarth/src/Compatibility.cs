@@ -15,6 +15,7 @@ namespace BearsShiftyEarth.Compat
         #region Properties
 
         Mod? FriendMod { get; }
+        ICoreAPI API { get; set; }
 
         #endregion Properties
 
@@ -27,7 +28,7 @@ namespace BearsShiftyEarth.Compat
         #endregion Methods
     }
 
-    public class Compatibility
+    public static class Compatibility
     {
         #region Methods
 
@@ -40,9 +41,13 @@ namespace BearsShiftyEarth.Compat
             List<IModCompatHandler> friends = [];
 
             Mod mod = api.ModLoader.GetMod("terrainslabs");
-            if (mod != null) {
+            if (mod != null)
+            {
                 IModCompatHandler? tslabHandler = LoadTerrainSlabsCompatAssembly(api);
-                if (tslabHandler != null) { friends.Add(tslabHandler); }
+                if (tslabHandler != null)
+                {
+                    friends.Add(tslabHandler);
+                }
             }
 
             return friends;
@@ -57,14 +62,20 @@ namespace BearsShiftyEarth.Compat
 
 #if DEBUG
             string[] resourceNames = assembly.GetManifestResourceNames();
-            foreach (string resourceName in resourceNames) {
+            foreach (string resourceName in resourceNames)
+            {
                 api.Logger.Debug(resourceName);
             }
 #endif
 
-            using Stream? stream = assembly.GetManifestResourceStream("BearsShiftyEarth.ShiftyEarthCompat.dll");
-            if (stream == null) {
-                api.Logger.Warning("Terrain Slabs detected, but Shifty Earth was unable to load the compatibility DLL.");
+            using Stream? stream = assembly.GetManifestResourceStream(
+                "BearsShiftyEarth.ShiftyEarthCompat.dll"
+            );
+            if (stream == null)
+            {
+                api.Logger.Error(
+                    "Terrain Slabs detected, but Shifty Earth was unable to load the compatibility DLL."
+                );
                 return null;
             }
             byte[] assemblyData = new byte[stream.Length];
@@ -72,19 +83,26 @@ namespace BearsShiftyEarth.Compat
 
             Assembly compatAssembly = Assembly.Load(assemblyData);
 
-            Type? handlerType = compatAssembly.GetType("BearsShiftyEarth.Compat.TerrainSlabsCompat");
-            if (handlerType == null) {
-                api.Logger.Warning($"Failed to find TerrainSlabsCompat type.");
+            Type? handlerType = compatAssembly.GetType(
+                "BearsShiftyEarth.Compat.TerrainSlabsCompat"
+            );
+            if (handlerType == null)
+            {
+                api.Logger.Warning("Failed to find TerrainSlabsCompat type.");
                 return null;
             }
 
-            api.Logger.Warning("Creating instance of Compat handler!");
-            if (Activator.CreateInstance(handlerType) is not IModCompatHandler handler) {
-                api.Logger.Warning($"Failed to create an instance of {handlerType}");
+            api.Logger.VerboseDebug(
+                "Terrain Slabs detected. Creating instance of Shifty Earth compatibility handler."
+            );
+            if (Activator.CreateInstance(handlerType) is not IModCompatHandler handler)
+            {
+                api.Logger.Error($"Failed to create an instance of {handlerType}");
                 return null;
             }
 
-            api.Logger.Warning("Compat loading successful!");
+            handler.API = api;
+            api.Logger.VerboseDebug("Terrain Slabs and Shifty Earth are now friends!");
             return handler;
         }
 

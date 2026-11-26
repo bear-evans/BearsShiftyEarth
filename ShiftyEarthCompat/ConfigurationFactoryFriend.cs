@@ -12,15 +12,17 @@ namespace BearsShiftyEarth.Compat
     {
         #region Fields
 
-        private ShiftySettings config;
-        private AssetLocation rockslideSound = new("game:sounds/effect/rockslide");
+        private readonly IWorldAccessor world;
+        private readonly ShiftySettings config;
+        private readonly AssetLocation rockslideSound = new("game:sounds/effect/rockslide");
 
         #endregion Fields
 
         #region Constructors
 
-        public ConfigurationFactoryFriend(ShiftySettings settings)
+        public ConfigurationFactoryFriend(ShiftySettings settings, IWorldAccessor worldAccessor)
         {
+            world = worldAccessor;
             config = settings;
         }
 
@@ -38,18 +40,21 @@ namespace BearsShiftyEarth.Compat
 
             behavior.IsShifty = isShifty;
 
-            if (!isShifty) {
+            if (!isShifty)
+            {
                 return;
             }
 
-            ShiftyProps props = new() {
+            ShiftyProps props = new()
+            {
                 // one of the only options not earth-typed. Grass is precached based on the block code later.
-                plantBonus = config.PlantHostBonus
+                plantBonus = config.PlantHostBonus,
             };
 
             // set properties based on configured settings
             // penalties and bonuses are cached and precalculated for improved performance
-            switch (shiftyType) {
+            switch (shiftyType)
+            {
                 case EarthType.NONE:
                     break;
 
@@ -93,7 +98,8 @@ namespace BearsShiftyEarth.Compat
         /// </summary>
         public static (bool, EarthType) IsWhatShiftyBlock(Block block)
         {
-            return block.FirstCodePart() switch {
+            return block.FirstCodePart() switch
+            {
                 BlockCodes.SOIL_CODE => (true, EarthType.Soil),
                 BlockCodes.PEAT_CODE => (true, EarthType.Peat),
                 BlockCodes.CLAY_CODE => (true, EarthType.Clay),
@@ -108,9 +114,13 @@ namespace BearsShiftyEarth.Compat
         /// </summary>
         public static bool SetDustIntensity(BlockBehaviorUnstableFallingSlab behaveObj, float dusty)
         {
-            FieldInfo? chanceField = typeof(BlockBehaviorUnstableFallingSlab).GetField("dustIntensity", BindingFlags.NonPublic | BindingFlags.Instance);
+            FieldInfo? chanceField = typeof(BlockBehaviorUnstableFallingSlab).GetField(
+                "dustIntensity",
+                BindingFlags.NonPublic | BindingFlags.Instance
+            );
 
-            if (chanceField == null) {
+            if (chanceField == null)
+            {
                 return false;
             }
 
@@ -122,11 +132,18 @@ namespace BearsShiftyEarth.Compat
         /// <summary>
         /// Sets the fall chance value on the provided Block Behavior. The behavior must be or inherit from BlockBehaviorUnstableFallingSlab.
         /// </summary>
-        public static bool SetFallChance(BlockBehaviorUnstableFallingSlab behaveObj, float newChance)
+        public static bool SetFallChance(
+            BlockBehaviorUnstableFallingSlab behaveObj,
+            float newChance
+        )
         {
-            FieldInfo? chanceField = typeof(BlockBehaviorUnstableFallingSlab).GetField("fallSidewaysChance", BindingFlags.NonPublic | BindingFlags.Instance);
+            FieldInfo? chanceField = typeof(BlockBehaviorUnstableFallingSlab).GetField(
+                "fallSidewaysChance",
+                BindingFlags.NonPublic | BindingFlags.Instance
+            );
 
-            if (chanceField == null) {
+            if (chanceField == null)
+            {
                 return false;
             }
 
@@ -138,11 +155,18 @@ namespace BearsShiftyEarth.Compat
         /// <summary>
         /// Sets the fall sideways on the provided Block Behavior. The behavior must be or inherit from BlockBehaviorUnstableFallingSlab.
         /// </summary>
-        public static bool SetFallSidewaysChance(BlockBehaviorUnstableFallingSlab behaveObj, bool newChance)
+        public static bool SetFallSidewaysChance(
+            BlockBehaviorUnstableFallingSlab behaveObj,
+            bool newChance
+        )
         {
-            FieldInfo? chanceField = typeof(BlockBehaviorUnstableFallingSlab).GetField("fallSideways", BindingFlags.NonPublic | BindingFlags.Instance);
+            FieldInfo? chanceField = typeof(BlockBehaviorUnstableFallingSlab).GetField(
+                "fallSideways",
+                BindingFlags.NonPublic | BindingFlags.Instance
+            );
 
-            if (chanceField == null) {
+            if (chanceField == null)
+            {
                 return false;
             }
 
@@ -154,11 +178,18 @@ namespace BearsShiftyEarth.Compat
         /// <summary>
         /// Sets the falling sound. Does not verify asset's existence, do this before running this function.
         /// </summary>
-        public static bool SetFallSound(BlockBehaviorUnstableFallingSlab behaveObj, AssetLocation sound)
+        public static bool SetFallSound(
+            BlockBehaviorUnstableFallingSlab behaveObj,
+            AssetLocation sound
+        )
         {
-            FieldInfo? chanceField = typeof(BlockBehaviorUnstableFallingSlab).GetField("fallSound", BindingFlags.NonPublic | BindingFlags.Instance);
+            FieldInfo? chanceField = typeof(BlockBehaviorUnstableFallingSlab).GetField(
+                "fallSound",
+                BindingFlags.NonPublic | BindingFlags.Instance
+            );
 
-            if (chanceField == null) {
+            if (chanceField == null)
+            {
                 return false;
             }
 
@@ -168,12 +199,49 @@ namespace BearsShiftyEarth.Compat
         }
 
         /// <summary>
+        /// Sets the full block the slab turns into when it falls.
+        /// </summary>
+        public static bool SetFallingBlock(BlockBehaviorUnstableFallingSlab behaveObj)
+        {
+            AssetLocation fallingBlockAsset = new(GetFullBlockCode(behaveObj));
+
+            FieldInfo? chanceField = typeof(BlockBehaviorUnstableFallingSlab).GetField(
+                "fallingBlock",
+                BindingFlags.NonPublic | BindingFlags.Instance
+            );
+
+            if (chanceField == null)
+            {
+                return false;
+            }
+
+            chanceField.SetValue(behaveObj, block);
+
+            return true;
+        }
+
+        /// <summary>
+        /// Extracts the block code of the non-slab version of this block so it can turn into the full block when it falls (keeping in line with Terrain Slabs default behavior).
+        /// </summary>
+        public static string GetFullBlockCode(BlockBehaviorUnstableFallingSlab behaveObj)
+        {
+            string[] slabCodes = behaveObj.block.Code.Path.Split('/');
+
+            // this is extremely fragile. I hate working with string codes.
+            // TODO: Get a different way to do this that isn't so breakable.
+            string fullBlockCode = "game:" + slabCodes[0] + "-" + slabCodes[2] + "-" + slabCodes[3];
+
+            return behaveObj.block.Code;
+        }
+
+        /// <summary>
         /// Bakes the grass coverage bonus into the block's behavior as a reduction to the required support.
         /// </summary>
         public void AddGrassCoverageSupport(BlockBehaviorShiftyFallingSlab behavior)
         {
             // check for grass coverage
-            switch (behavior.block.LastCodePart()) {
+            switch (behavior.block.LastCodePart())
+            {
                 case BlockCodes.SPARSE_GRASS_CODE:
                     behavior.RequiredSupport -= (int)(config.GrassCoverBonus * 0.33f);
                     break;
@@ -196,12 +264,14 @@ namespace BearsShiftyEarth.Compat
         /// </summary>
         public void ConfigureAsClay(BlockBehaviorShiftyFallingSlab behavior)
         {
-            if (config.ClayBehavior is FallFlag.Vanilla or FallFlag.Disabled) {
+            if (config.ClayBehavior is FallFlag.Vanilla or FallFlag.Disabled)
+            {
                 // clay does not fall in vanilla
                 behavior.IsShifty = true;
                 DisableFalling(ref behavior.Props);
             }
-            else {
+            else
+            {
                 behavior.RequiredSupport = config.ClaySupportRequired;
                 behavior.AdjacentSupport = config.ClayAdjacentSupport;
                 behavior.BelowSupport = config.ClayBelowSupport;
@@ -212,6 +282,7 @@ namespace BearsShiftyEarth.Compat
                 _ = SetFallChance(behavior, config.ClayFallChance);
                 _ = SetFallSound(behavior, rockslideSound);
                 _ = SetDustIntensity(behavior, 0.1f);
+                SetFallingBlock(behavior);
             }
         }
 
@@ -220,11 +291,13 @@ namespace BearsShiftyEarth.Compat
         /// </summary>
         public void ConfigureAsFarmland(BlockBehaviorShiftyFallingSlab behavior)
         {
-            if (config.FarmlandBehavior is FallFlag.Vanilla or FallFlag.Disabled) {
+            if (config.FarmlandBehavior is FallFlag.Vanilla or FallFlag.Disabled)
+            {
                 // farmland does not fall in vanilla
                 DisableFalling(ref behavior.Props);
             }
-            else {
+            else
+            {
                 behavior.RequiredSupport = config.FarmSupportRequired;
                 behavior.AdjacentSupport = config.FarmAdjacentSupport;
                 behavior.BelowSupport = config.FarmBelowSupport;
@@ -243,14 +316,17 @@ namespace BearsShiftyEarth.Compat
         /// </summary>
         public void ConfigureAsPeat(BlockBehaviorShiftyFallingSlab behavior)
         {
-            if (config.PeatBehavior is FallFlag.Vanilla) {
+            if (config.PeatBehavior is FallFlag.Vanilla)
+            {
                 // peat falls in vanilla
                 behavior.IsShifty = false;
             }
-            else if (config.SoilBehavior is FallFlag.Disabled) {
+            else if (config.SoilBehavior is FallFlag.Disabled)
+            {
                 DisableFalling(ref behavior.Props);
             }
-            else {
+            else
+            {
                 behavior.RequiredSupport = config.PeatSupportRequired;
                 behavior.AdjacentSupport = config.PeatAdjacentSupport;
                 behavior.BelowSupport = config.PeatBelowSupport;
@@ -269,13 +345,16 @@ namespace BearsShiftyEarth.Compat
         /// </summary>
         public void ConfigureAsSoil(BlockBehaviorShiftyFallingSlab behavior)
         {
-            if (config.SoilBehavior is FallFlag.Vanilla) {
+            if (config.SoilBehavior is FallFlag.Vanilla)
+            {
                 behavior.IsShifty = false;
             }
-            else if (config.SoilBehavior is FallFlag.Disabled) {
+            else if (config.SoilBehavior is FallFlag.Disabled)
+            {
                 DisableFalling(ref behavior.Props); // setting support to an absurdly low number prevents the vanilla logic from ever triggering
             }
-            else {
+            else
+            {
                 behavior.RequiredSupport = config.SoilSupportRequired;
                 behavior.AdjacentSupport = config.SoilAdjacentSupport;
                 behavior.BelowSupport = config.SoilBelowSupport;
@@ -288,11 +367,14 @@ namespace BearsShiftyEarth.Compat
                 _ = SetDustIntensity(behavior, 0.3f);
 
                 // special code handling for forest floors, which otherwise count as soil
-                if (behavior.block.FirstCodePart() == BlockCodes.FORESTFLOOR_CODE) {
-                    if (config.ForestFloorIsStable) {
+                if (behavior.block.FirstCodePart() == BlockCodes.FORESTFLOOR_CODE)
+                {
+                    if (config.ForestFloorIsStable)
+                    {
                         DisableFalling(ref behavior.Props);
                     }
-                    else {
+                    else
+                    {
                         behavior.RequiredSupport -= config.ForestFloorBonus;
                     }
                 }
