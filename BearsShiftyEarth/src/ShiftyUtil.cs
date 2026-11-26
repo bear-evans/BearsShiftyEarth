@@ -13,7 +13,11 @@ namespace BearsShiftyEarth
     {
         #region Fields
 
-        public static bool[]? Solids { get => SOLIDS; set => SOLIDS = value; }
+        public static bool[]? Solids
+        {
+            get => SOLIDS;
+            set => SOLIDS = value;
+        }
 
         [ThreadStatic]
         public static BlockPos scanPos = new(0);
@@ -37,9 +41,13 @@ namespace BearsShiftyEarth
             }
 
             // skip this if we obviously want it to be permanently stable
-            if ( props.permStable ) { return false; }
+            if (props.permStable)
+            {
+                return false;
+            }
 
-            if ( scanPos == null ) {
+            if (scanPos == null)
+            {
                 scanPos = new BlockPos(pos.dimension);
             }
 
@@ -51,29 +59,43 @@ namespace BearsShiftyEarth
             // if we are exposed to the sky, penalize support based on the amount of rainfall. Light
             // drizzle isn't enough to trigger any penalty, I've noticed, so no need for special
             // logic there
-            if ( blockAccessor.GetRainMapHeightAt(pos.X, pos.Z) <= pos.Y ) {
-                effectiveSupport += (int)world.BlockAccessor.GetClimateAt(pos).Rainfall * props.rainPenalty;
+            if (blockAccessor.GetRainMapHeightAt(pos.X, pos.Z) <= pos.Y)
+            {
+                effectiveSupport +=
+                    (int)world.BlockAccessor.GetClimateAt(pos).Rainfall * props.rainPenalty;
             }
 
             // check for support below
             _ = scanPos.Set(pos.X, pos.Y - 1, pos.Z);
             scannedBlock = blockAccessor.GetBlock(scanPos);
-            if ( scannedBlock.SideSolid[BlockFacing.UP.Index] || SOLIDS?[scannedBlock.Id] is true ) {
+            if (scannedBlock.SideSolid[BlockFacing.UP.Index] || SOLIDS?[scannedBlock.Id] is true)
+            {
                 effectiveSupport += props.belowSupport;
-                if ( effectiveSupport >= props.requiredSupport ) {
+                if (effectiveSupport >= props.requiredSupport)
+                {
                     return false;
                 }
             }
 
             // check for support on the sides
-            for ( int i = 0; i < BlockFacing.HORIZONTALS.Length; i++ ) {
+            for (int i = 0; i < BlockFacing.HORIZONTALS.Length; i++)
+            {
                 BlockFacing blockFacing = BlockFacing.HORIZONTALS[i];
-                _ = scanPos.Set(pos.X + blockFacing.Normali.X, pos.Y, pos.Z + blockFacing.Normali.Z);
+                _ = scanPos.Set(
+                    pos.X + blockFacing.Normali.X,
+                    pos.Y,
+                    pos.Z + blockFacing.Normali.Z
+                );
                 scannedBlock = blockAccessor.GetBlock(scanPos);
 
-                if ( scannedBlock.SideSolid[blockFacing.Opposite.Index] || SOLIDS?[scannedBlock.Id] is true ) {
+                if (
+                    scannedBlock.SideSolid[blockFacing.Opposite.Index]
+                    || SOLIDS?[scannedBlock.Id] is true
+                )
+                {
                     effectiveSupport += props.adjacentSupport;
-                    if ( effectiveSupport >= props.requiredSupport ) {
+                    if (effectiveSupport >= props.requiredSupport)
+                    {
                         return false;
                     }
                 }
@@ -82,18 +104,22 @@ namespace BearsShiftyEarth
             // add solid top face
             _ = scanPos.Set(pos.X, pos.Y + 1, pos.Z);
             scannedBlock = blockAccessor.GetBlock(scanPos);
-            if ( scannedBlock.SideSolid[BlockFacing.DOWN.Index] || SOLIDS?[scannedBlock.Id] is true ) {
+            if (scannedBlock.SideSolid[BlockFacing.DOWN.Index] || SOLIDS?[scannedBlock.Id] is true)
+            {
                 effectiveSupport += props.aboveSupport;
-                if ( effectiveSupport >= props.requiredSupport ) {
+                if (effectiveSupport >= props.requiredSupport)
+                {
                     return false;
                 }
             }
 
             // if we're still not supported, check for a plant on top
             scannedBlock = blockAccessor.GetBlock(scanPos);
-            if ( scannedBlock is BlockPlant or BlockCrop ) {
+            if (scannedBlock is BlockPlant or BlockCrop)
+            {
                 effectiveSupport += props.plantBonus;
-                if ( effectiveSupport >= props.requiredSupport ) {
+                if (effectiveSupport >= props.requiredSupport)
+                {
                     return false;
                 }
             }

@@ -201,9 +201,24 @@ namespace BearsShiftyEarth.Compat
         /// <summary>
         /// Sets the full block the slab turns into when it falls.
         /// </summary>
-        public static bool SetFallingBlock(BlockBehaviorUnstableFallingSlab behaveObj)
+        public static bool SetFallingBlock(
+            BlockBehaviorUnstableFallingSlab behaveObj,
+            IWorldAccessor world
+        )
         {
+            // use the world accessor to figure out what solid block the slab should turn into. If it fails, it will default to the same block.
+            if (world is null)
+            {
+                return false;
+            }
+
             AssetLocation fallingBlockAsset = new(GetFullBlockCode(behaveObj));
+            Block? block = world.GetBlock(fallingBlockAsset);
+
+            if (block is null)
+            {
+                return false;
+            }
 
             FieldInfo? chanceField = typeof(BlockBehaviorUnstableFallingSlab).GetField(
                 "fallingBlock",
@@ -282,7 +297,7 @@ namespace BearsShiftyEarth.Compat
                 _ = SetFallChance(behavior, config.ClayFallChance);
                 _ = SetFallSound(behavior, rockslideSound);
                 _ = SetDustIntensity(behavior, 0.1f);
-                SetFallingBlock(behavior);
+                SetFallingBlock(behavior, world);
             }
         }
 
@@ -308,6 +323,9 @@ namespace BearsShiftyEarth.Compat
                 _ = SetFallChance(behavior, config.FarmFallChance);
                 _ = SetFallSound(behavior, rockslideSound);
                 _ = SetDustIntensity(behavior, 0.2f);
+
+                // by default there's no farmland slabs, but this is added for compatibility
+                SetFallingBlock(behavior, world);
             }
         }
 
@@ -337,6 +355,7 @@ namespace BearsShiftyEarth.Compat
                 _ = SetFallChance(behavior, config.PeatFallChance);
                 _ = SetFallSound(behavior, rockslideSound);
                 _ = SetDustIntensity(behavior, 0.2f);
+                SetFallingBlock(behavior, world);
             }
         }
 
@@ -365,6 +384,7 @@ namespace BearsShiftyEarth.Compat
                 _ = SetFallChance(behavior, config.SoilFallChance);
                 _ = SetFallSound(behavior, rockslideSound);
                 _ = SetDustIntensity(behavior, 0.3f);
+                SetFallingBlock(behavior, world);
 
                 // special code handling for forest floors, which otherwise count as soil
                 if (behavior.block.FirstCodePart() == BlockCodes.FORESTFLOOR_CODE)

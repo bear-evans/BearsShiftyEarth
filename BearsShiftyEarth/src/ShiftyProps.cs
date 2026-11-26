@@ -15,7 +15,15 @@
         public int rainPenalty = 0;
         public int plantBonus = 0;
 
-        public ShiftyProps(bool stable = false, int required = 10, int adjacent = 0, int below = 0, int above = 0, int rain = 0, int plant = 0)
+        public ShiftyProps(
+            bool stable = false,
+            int required = 10,
+            int adjacent = 0,
+            int below = 0,
+            int above = 0,
+            int rain = 0,
+            int plant = 0
+        )
         {
             permStable = stable;
             requiredSupport = required;

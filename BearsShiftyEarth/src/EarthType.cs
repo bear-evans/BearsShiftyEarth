@@ -6,6 +6,6 @@
         Soil,
         Clay,
         Peat,
-        Farmland
+        Farmland,
     }
 }
